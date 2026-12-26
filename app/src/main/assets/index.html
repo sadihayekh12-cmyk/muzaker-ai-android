@@ -18,7 +18,6 @@
   * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
   body { margin: 0; background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
 
-  /* Auth Overlay */
   #authScreen {
     position: fixed; inset: 0; background: var(--bg); z-index: 200;
     display: flex; align-items: center; justify-content: center; padding: 20px;
@@ -57,7 +56,6 @@
   }
   .divider { color: var(--muted); font-size: 12px; margin: 14px 0 4px; }
 
-  /* Header (Gemini Style) */
   header {
     padding: 12px 16px; display: flex; justify-content: space-between; align-items: center;
     background: var(--bg);
@@ -70,7 +68,6 @@
     padding: 5px 12px; border-radius: 18px; font-size: 12px; font-weight: bold;
   }
 
-  /* Sidebar Drawer */
   #drawerOverlay {
     position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 150; display: none;
   }
@@ -89,13 +86,10 @@
   }
   .drawer-item:hover { background: var(--surface-hover); }
 
-  /* Welcome & Chat */
   #chat {
     flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 18px;
   }
-  .welcome {
-    margin: auto 0; text-align: right; padding: 10px 8px;
-  }
+  .welcome { margin: auto 0; text-align: right; padding: 10px 8px; }
   .welcome h1 {
     font-size: 28px; margin: 0 0 6px;
     background: var(--accent-grad); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
@@ -116,17 +110,13 @@
   }
   .msg-sys { align-self: center; color: var(--muted); font-size: 12px; }
 
-  /* Mode Pills */
-  .modes {
-    display: flex; gap: 8px; padding: 6px 14px; overflow-x: auto;
-  }
+  .modes { display: flex; gap: 8px; padding: 6px 14px; overflow-x: auto; }
   .mode-pill {
     white-space: nowrap; padding: 6px 12px; border-radius: 16px; border: 1px solid var(--border);
     background: var(--surface); color: var(--muted); font-size: 12px; cursor: pointer;
   }
   .mode-pill.active { border-color: var(--accent); color: var(--accent); background: rgba(168,199,250,0.1); }
 
-  /* Floating Gemini Input Bar */
   .input-wrap { padding: 8px 12px 14px; background: var(--bg); }
   #attachBar {
     display: none; font-size: 12px; color: var(--accent); padding: 4px 12px 8px;
@@ -151,7 +141,6 @@
 </head>
 <body>
 
-<!-- Auth Screen -->
 <div id="authScreen">
   <div class="auth-card">
     <div class="logo-grad">✦ مُذاكِر AI</div>
@@ -162,19 +151,23 @@
       <button class="auth-tab" id="tabRegister" onclick="switchAuthTab('register')">إنشاء حساب</button>
     </div>
 
-    <input class="auth-input" id="authUsername" type="text" placeholder="اسم المعرّف (مثال: saadi_2026)" style="display:none">
-    <input class="auth-input" id="authEmail" type="email" placeholder="البريد الإلكتروني (مثال: user@gmail.com)">
-    <input class="auth-input" id="authPass" type="password" placeholder="كلمة المرور">
-    <button class="btn-primary" id="authSubmitBtn" onclick="submitAuth()">دخول</button>
+    <div id="loginSection">
+      <input class="auth-input" id="loginEmail" type="email" placeholder="البريد الإلكتروني">
+      <input class="auth-input" id="loginPass" type="password" placeholder="كلمة المرور">
+      <button class="btn-primary" onclick="loginWithPassword()">دخول بكلمة المرور</button>
+      <div class="divider">أو</div>
+    </div>
 
-    <div class="divider">أو عبر حساب Google الموثق</div>
-    <button class="btn-google" onclick="googleSignInPrompt()">
+    <div id="registerSection" style="display:none; color:var(--muted); font-size:13px; margin-bottom:12px;">
+      لضمان عدم وجود حسابات وهمية، يتم إنشاء الحسابات الجديدة عبر <strong>Google</strong> فقط.
+    </div>
+
+    <button class="btn-google" onclick="startGoogleAuth()">
       <span>G</span> المتابعة باستخدام Google
     </button>
   </div>
 </div>
 
-<!-- Sidebar Drawer -->
 <div id="drawerOverlay" onclick="toggleDrawer(false)"></div>
 <aside id="drawer">
   <div class="drawer-user">
@@ -186,7 +179,6 @@
   <button class="drawer-item" style="color:#f28b82; margin-top:auto;" onclick="logout()">تسجيل الخروج</button>
 </aside>
 
-<!-- Header -->
 <header>
   <div class="hdr-left">
     <button class="menu-btn" onclick="toggleDrawer(true)">☰</button>
@@ -195,7 +187,6 @@
   <div class="balance-chip" id="balanceChip">الرصيد: --</div>
 </header>
 
-<!-- Chat Area -->
 <div id="chat">
   <div class="welcome" id="welcomeBox">
     <h1 id="welcomeTitle">أهلاً بك</h1>
@@ -203,14 +194,12 @@
   </div>
 </div>
 
-<!-- Modes -->
 <div class="modes">
   <button class="mode-pill active" onclick="setMode('homework_question', this)">واجب / سؤال (<span id="cost_hw">1</span>)</button>
   <button class="mode-pill" onclick="setMode('voice_minute', this)">صوت (<span id="cost_vc">2</span>)</button>
   <button class="mode-pill" onclick="setMode('book_page', this)">شرح كتاب (<span id="cost_bk">3</span>)</button>
 </div>
 
-<!-- Input Bar -->
 <div class="input-wrap">
   <div id="attachBar">
     <span id="attachName">مرفق</span>
@@ -229,67 +218,72 @@ const SERVER_URL = "http://172.255.203.171:19323";
 const FIREBASE_DB = "https://muzaker-ai-default-rtdb.firebaseio.com";
 const FIREBASE_API_KEY = "AIzaSyCSkONkoBGFspoEMoqdV6-0g7rt87OCOOE";
 
-let authMode = "login";
 let currentUser = null;
 let currentMode = "homework_question";
 let selectedFile = null;
-
-function switchAuthTab(mode) {
-  authMode = mode;
-  document.getElementById("tabLogin").classList.toggle("active", mode === "login");
-  document.getElementById("tabRegister").classList.toggle("active", mode === "register");
-  document.getElementById("authUsername").style.display = mode === "register" ? "block" : "none";
-  document.getElementById("authSubmitBtn").innerText = mode === "register" ? "إنشاء حساب جديد" : "دخول";
-}
 
 function makeUidFromEmail(email) {
   return email.toLowerCase().replace(/[^a-z0-9]/g, "_");
 }
 
-async function submitAuth() {
-  const email = document.getElementById("authEmail").value.trim();
-  const pass = document.getElementById("authPass").value.trim();
-  const username = document.getElementById("authUsername").value.trim();
-  if (!email || !pass) return alert("يرجى إدخال البريد الإلكتروني وكلمة المرور.");
-  if (authMode === "register" && !username) return alert("يرجى اختيار اسم معرّف (Username).");
+function switchAuthTab(mode) {
+  document.getElementById("tabLogin").classList.toggle("active", mode === "login");
+  document.getElementById("tabRegister").classList.toggle("active", mode === "register");
+  document.getElementById("loginSection").style.display = mode === "login" ? "block" : "none";
+  document.getElementById("registerSection").style.display = mode === "register" ? "block" : "none";
+}
 
-  const endpoint = authMode === "register"
-    ? `https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${FIREBASE_API_KEY}`
-    : `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${FIREBASE_API_KEY}`;
+async function loginWithPassword() {
+  const email = document.getElementById("loginEmail").value.trim();
+  const pass = document.getElementById("loginPass").value.trim();
+  if (!email || !pass) return alert("يرجى إدخال البريد الإلكتروني وكلمة المرور.");
 
   try {
-    const res = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password: pass, returnSecureToken: true })
-    });
+    const res = await fetch(
+      `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${FIREBASE_API_KEY}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password: pass, returnSecureToken: true })
+      }
+    );
     const data = await res.json();
     if (!res.ok) {
-      return alert("خطأ في الحساب: " + (data.error?.message || "تأكد من تفعيل Email/Password في Firebase"));
+      return alert("بيانات الدخول غير صحيحة: " + (data.error?.message || "تأكد من الإيميل وكلمة المرور"));
     }
-    const uid = data.localId || makeUidFromEmail(email);
-    const chosenName = username || email.split("@")[0];
-    await saveAndEnterUser({ uid, email, username: chosenName, provider: "email" });
+    await saveAndEnterUser({
+      uid: data.localId,
+      email: data.email,
+      username: data.email.split("@")[0],
+      provider: "email"
+    });
   } catch (e) {
-    // Fallback offline/dev note
-    alert("تعذر الاتصال بـ Firebase Auth، تأكد من الاتصال بالإنترنت وتفعيل Email/Password.");
+    alert("تعذر الاتصال بـ Firebase Auth، تأكد من الإنترنت.");
   }
 }
 
-async function googleSignInPrompt() {
-  const email = prompt("أدخل بريدك في Google للمتابعة السريعة (لحين تفعيل OAuth SHA-1):");
-  if (!email || !email.includes("@")) return;
-  const username = prompt("اختر اسم معرّف خاص بك (@username):", email.split("@")[0]);
-  if (!username) return;
-  const uid = "g_" + makeUidFromEmail(email);
-  await saveAndEnterUser({ uid, email, username: username.replace("@",""), provider: "google" });
+function startGoogleAuth() {
+  if (window.AndroidBridge && window.AndroidBridge.signInWithGoogle) {
+    window.AndroidBridge.signInWithGoogle();
+  } else {
+    alert("ميزة Google Sign-In تحتاج ربط الجسر في MainActivity.java وإضافة بصمة SHA-1 في Firebase.");
+  }
 }
+
+window.onGoogleAuthSuccess = async function(uid, email, displayName) {
+  const cleanName = (displayName || email.split("@")[0]).replace(/\s+/g, "_");
+  await saveAndEnterUser({
+    uid: uid || ("g_" + makeUidFromEmail(email)),
+    email,
+    username: cleanName,
+    provider: "google"
+  });
+};
 
 async function saveAndEnterUser(user) {
   currentUser = user;
   localStorage.setItem("muzaker_user", JSON.stringify(user));
 
-  // Save/merge profile in Firebase RTDB so it shows in Admin Panel
   try {
     const existingRes = await fetch(`${FIREBASE_DB}/users/${user.uid}.json`);
     const existing = await existingRes.json();
