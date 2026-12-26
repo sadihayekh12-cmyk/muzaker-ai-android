@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>لوحة تحكم مُذاكِر AI - v2.0</title>
+<style>
+  body { background:#0f172a; color:#f8fafc; font-family:'Segoe UI', Tahoma, sans-serif; margin:0; padding:24px; }
+  h1 { color:#38bdf8; margin-top:0; }
+  .card { background:#1e293b; border:1px solid #334155; border-radius:14px; padding:18px; margin-bottom:20px; }
+  input { background:#0f172a; border:1px solid #475569; color:#fff; padding:8px 12px; border-radius:8px; }
+  button { background:#38bdf8; color:#0f172a; border:none; padding:8px 14px; border-radius:8px; font-weight:bold; cursor:pointer; }
+  table { width:100%; border-collapse:collapse; margin-top:12px; }
+  th, td { border-bottom:1px solid #334155; padding:10px; text-align:right; font-size:14px; }
+  th { color:#94a3b8; }
+</style>
+</head>
+<body>
+  <h1>لوحة تحكم مُذاكِر AI — إدارة المستخدمين</h1>
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+      <input type="text" id="searchInput" placeholder="ابحث باسم المعرّف أو الإيميل..." oninput="renderUsers()" style="width:300px;">
+      <button onclick="loadUsers()">↻ تحديث قائمة المستخدمين</button>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>المعرّف (@username)</th>
+          <th>البريد الإلكتروني</th>
+          <th>طريقة الدخول</th>
+          <th>الرصيد (عملة)</th>
+          <th>تعديل الرصيد</th>
+        </tr>
+      </thead>
+      <tbody id="usersBody">
+        <tr><td colspan="5">جاري التحميل...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+<script>
+const FIREBASE_DB = "https://muzaker-ai-default-rtdb.firebaseio.com";
+let allUsers = {};
+
+async function loadUsers() {
+  try {
+    const res = await fetch(`${FIREBASE_DB}/users.json`);
+    allUsers = await res.json() || {};
+    renderUsers();
+  } catch (e) {
+    document.getElementById("usersBody").innerHTML = "<tr><td colspan='5'>تعذر الاتصال بـ Firebase</td></tr>";
+  }
+}
+
+function renderUsers() {
+  const q = document.getElementById("searchInput").value.trim().toLowerCase();
+  const tbody = document.getElementById("usersBody");
+  tbody.innerHTML = "";
+  const entries = Object.entries(allUsers).filter(([uid, u]) => {
+    const hay = `${uid} ${u.username || ""} ${u.email || ""}`.toLowerCase();
+    return hay.includes(q);
+  });
+  if (!entries.length) {
+    tbody.innerHTML = "<tr><td colspan='5'>لا يوجد مستخدمين مطابقين.</td></tr>";
+    return;
+  }
+  entries.forEach(([uid, u]) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td><strong>@${u.username || uid}</strong></td>
+      <td>${u.email || "-"}</td>
+      <td>${u.provider || "id"}</td>
+      <td>${u.coins ?? 0}</td>
+      <td>
+        <input type="number" id="c_${uid}" value="${u.coins ?? 0}" style="width:80px;">
+        <button onclick="saveCoins('${uid}')">حفظ</button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+async function saveCoins(uid) {
+  const val = parseInt(document.getElementById("c_" + uid).value, 10);
+  if (isNaN(val)) return;
+  await fetch(`${FIREBASE_DB}/users/${uid}.json`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ coins: val })
+  });
+  alert("تم تحديث رصيد المستخدم بنجاح!");
+  loadUsers();
+}
+
+window.onload = loadUsers;
+</script>
+</body>
+</html>

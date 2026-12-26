@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>مُذاكِر AI</title>
+<style>
+  :root {
+    --bg: #131314;
+    --surface: #1e1f20;
+    --surface-hover: #2d2e30;
+    --border: #333537;
+    --accent: #a8c7fa;
+    --accent-grad: linear-gradient(90deg, #4285f4, #9b72cb, #d96570);
+    --text: #e3e3e3;
+    --muted: #9aa0a6;
+  }
+  * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+
+  /* Auth Overlay */
+  #authScreen {
+    position: fixed; inset: 0; background: var(--bg); z-index: 200;
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  .auth-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 24px;
+    padding: 28px 24px; width: 100%; max-width: 380px; text-align: center;
+  }
+  .logo-grad {
+    font-size: 28px; font-weight: bold;
+    background: var(--accent-grad); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    margin-bottom: 6px;
+  }
+  .auth-card p { color: var(--muted); font-size: 13px; margin-top: 0; margin-bottom: 20px; }
+  .auth-tabs { display: flex; background: var(--bg); border-radius: 14px; padding: 4px; margin-bottom: 16px; }
+  .auth-tab {
+    flex: 1; padding: 8px; border: none; background: transparent; color: var(--muted);
+    border-radius: 10px; font-size: 13px; cursor: pointer; font-weight: bold;
+  }
+  .auth-tab.active { background: var(--surface-hover); color: var(--text); }
+  .auth-input {
+    width: 100%; padding: 12px 14px; margin-bottom: 10px; border-radius: 12px;
+    border: 1px solid var(--border); background: var(--bg); color: var(--text);
+    font-size: 14px; outline: none;
+  }
+  .auth-input:focus { border-color: var(--accent); }
+  .btn-primary {
+    width: 100%; padding: 12px; border-radius: 24px; border: none;
+    background: var(--accent); color: #062e6f; font-weight: bold; font-size: 14px;
+    cursor: pointer; margin-top: 4px;
+  }
+  .btn-google {
+    width: 100%; padding: 11px; border-radius: 24px; border: 1px solid var(--border);
+    background: #fff; color: #1f1f1f; font-weight: bold; font-size: 14px;
+    cursor: pointer; margin-top: 12px; display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .divider { color: var(--muted); font-size: 12px; margin: 14px 0 4px; }
+
+  /* Header (Gemini Style) */
+  header {
+    padding: 12px 16px; display: flex; justify-content: space-between; align-items: center;
+    background: var(--bg);
+  }
+  .hdr-left { display: flex; align-items: center; gap: 10px; }
+  .menu-btn { background: none; border: none; color: var(--text); font-size: 22px; cursor: pointer; padding: 4px; }
+  .title-text { font-size: 18px; font-weight: 500; }
+  .balance-chip {
+    background: var(--surface); border: 1px solid var(--border); color: var(--accent);
+    padding: 5px 12px; border-radius: 18px; font-size: 12px; font-weight: bold;
+  }
+
+  /* Sidebar Drawer */
+  #drawerOverlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 150; display: none;
+  }
+  #drawer {
+    position: fixed; top: 0; right: 0; bottom: 0; width: 270px; background: var(--surface);
+    z-index: 160; padding: 20px 16px; transform: translateX(100%); transition: transform 0.25s ease;
+    display: flex; flex-direction: column; border-left: 1px solid var(--border);
+  }
+  #drawer.open { transform: translateX(0); }
+  .drawer-user { padding: 12px; background: var(--bg); border-radius: 14px; margin-bottom: 16px; }
+  .drawer-user strong { display: block; font-size: 15px; color: var(--accent); }
+  .drawer-user small { color: var(--muted); font-size: 12px; }
+  .drawer-item {
+    padding: 12px; border-radius: 12px; color: var(--text); background: none; border: none;
+    text-align: right; font-size: 14px; cursor: pointer; margin-bottom: 4px; width: 100%;
+  }
+  .drawer-item:hover { background: var(--surface-hover); }
+
+  /* Welcome & Chat */
+  #chat {
+    flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 18px;
+  }
+  .welcome {
+    margin: auto 0; text-align: right; padding: 10px 8px;
+  }
+  .welcome h1 {
+    font-size: 28px; margin: 0 0 6px;
+    background: var(--accent-grad); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .welcome p { color: var(--muted); font-size: 18px; margin: 0; }
+  .msg-row { display: flex; flex-direction: column; max-width: 100%; }
+  .msg-user {
+    align-self: flex-start; background: var(--surface); color: var(--text);
+    padding: 12px 16px; border-radius: 18px; max-width: 85%; font-size: 15px; line-height: 1.5;
+  }
+  .msg-ai {
+    align-self: flex-end; color: var(--text); width: 100%;
+    padding: 4px 4px; font-size: 15px; line-height: 1.7; white-space: pre-wrap;
+  }
+  .msg-ai::before {
+    content: "✦ مُذاكِر AI"; display: block; font-size: 12px; color: var(--accent);
+    margin-bottom: 4px; font-weight: bold;
+  }
+  .msg-sys { align-self: center; color: var(--muted); font-size: 12px; }
+
+  /* Mode Pills */
+  .modes {
+    display: flex; gap: 8px; padding: 6px 14px; overflow-x: auto;
+  }
+  .mode-pill {
+    white-space: nowrap; padding: 6px 12px; border-radius: 16px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--muted); font-size: 12px; cursor: pointer;
+  }
+  .mode-pill.active { border-color: var(--accent); color: var(--accent); background: rgba(168,199,250,0.1); }
+
+  /* Floating Gemini Input Bar */
+  .input-wrap { padding: 8px 12px 14px; background: var(--bg); }
+  #attachBar {
+    display: none; font-size: 12px; color: var(--accent); padding: 4px 12px 8px;
+    justify-content: space-between; align-items: center;
+  }
+  .input-pill {
+    background: var(--surface); border-radius: 28px; padding: 6px 10px;
+    display: flex; align-items: center; gap: 6px; border: 1px solid var(--border);
+  }
+  .circle-btn {
+    width: 38px; height: 38px; border-radius: 50%; border: none;
+    background: transparent; color: var(--text); font-size: 20px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .circle-btn:hover { background: var(--surface-hover); }
+  .send-circle { background: var(--accent); color: #062e6f; font-size: 16px; }
+  #questionInput {
+    flex: 1; background: transparent; border: none; color: var(--text);
+    font-size: 15px; outline: none; padding: 6px;
+  }
+</style>
+</head>
+<body>
+
+<!-- Auth Screen -->
+<div id="authScreen">
+  <div class="auth-card">
+    <div class="logo-grad">✦ مُذاكِر AI</div>
+    <p>مساعدك الجامعي الذكي • شركة سعدي الحايك</p>
+
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tabLogin" onclick="switchAuthTab('login')">تسجيل الدخول</button>
+      <button class="auth-tab" id="tabRegister" onclick="switchAuthTab('register')">إنشاء حساب</button>
+    </div>
+
+    <input class="auth-input" id="authUsername" type="text" placeholder="اسم المعرّف (مثال: saadi_2026)" style="display:none">
+    <input class="auth-input" id="authEmail" type="email" placeholder="البريد الإلكتروني (مثال: user@gmail.com)">
+    <input class="auth-input" id="authPass" type="password" placeholder="كلمة المرور">
+    <button class="btn-primary" id="authSubmitBtn" onclick="submitAuth()">دخول</button>
+
+    <div class="divider">أو عبر حساب Google الموثق</div>
+    <button class="btn-google" onclick="googleSignInPrompt()">
+      <span>G</span> المتابعة باستخدام Google
+    </button>
+  </div>
+</div>
+
+<!-- Sidebar Drawer -->
+<div id="drawerOverlay" onclick="toggleDrawer(false)"></div>
+<aside id="drawer">
+  <div class="drawer-user">
+    <strong id="drawerName">@user</strong>
+    <small id="drawerEmail">email@gmail.com</small>
+  </div>
+  <button class="drawer-item" onclick="newChat()">+ محادثة جديدة</button>
+  <button class="drawer-item" onclick="loadBalance(); toggleDrawer(false);">↻ تحديث الرصيد</button>
+  <button class="drawer-item" style="color:#f28b82; margin-top:auto;" onclick="logout()">تسجيل الخروج</button>
+</aside>
+
+<!-- Header -->
+<header>
+  <div class="hdr-left">
+    <button class="menu-btn" onclick="toggleDrawer(true)">☰</button>
+    <span class="title-text">مُذاكِر AI</span>
+  </div>
+  <div class="balance-chip" id="balanceChip">الرصيد: --</div>
+</header>
+
+<!-- Chat Area -->
+<div id="chat">
+  <div class="welcome" id="welcomeBox">
+    <h1 id="welcomeTitle">أهلاً بك</h1>
+    <p>كيف يمكنني مساعدتك في دراستك اليوم؟</p>
+  </div>
+</div>
+
+<!-- Modes -->
+<div class="modes">
+  <button class="mode-pill active" onclick="setMode('homework_question', this)">واجب / سؤال (<span id="cost_hw">1</span>)</button>
+  <button class="mode-pill" onclick="setMode('voice_minute', this)">صوت (<span id="cost_vc">2</span>)</button>
+  <button class="mode-pill" onclick="setMode('book_page', this)">شرح كتاب (<span id="cost_bk">3</span>)</button>
+</div>
+
+<!-- Input Bar -->
+<div class="input-wrap">
+  <div id="attachBar">
+    <span id="attachName">مرفق</span>
+    <button onclick="clearAttachment()" style="background:none;border:none;color:#f28b82;cursor:pointer;">إزالة ✕</button>
+  </div>
+  <div class="input-pill">
+    <input type="file" id="fileInput" accept="image/*,application/pdf,audio/*" style="display:none" onchange="onFileSelected(event)">
+    <button class="circle-btn" onclick="document.getElementById('fileInput').click()" title="إرفاق صورة أو ملف">+</button>
+    <input type="text" id="questionInput" placeholder="اسأل مُذاكِر AI..." onkeydown="if(event.key==='Enter') sendMessage()">
+    <button class="circle-btn send-circle" onclick="sendMessage()" title="إرسال">➤</button>
+  </div>
+</div>
+
+<script>
+const SERVER_URL = "http://172.255.203.171:19323";
+const FIREBASE_DB = "https://muzaker-ai-default-rtdb.firebaseio.com";
+const FIREBASE_API_KEY = "AIzaSyCSkONkoBGFspoEMoqdV6-0g7rt87OCOOE";
+
+let authMode = "login";
+let currentUser = null;
+let currentMode = "homework_question";
+let selectedFile = null;
+
+function switchAuthTab(mode) {
+  authMode = mode;
+  document.getElementById("tabLogin").classList.toggle("active", mode === "login");
+  document.getElementById("tabRegister").classList.toggle("active", mode === "register");
+  document.getElementById("authUsername").style.display = mode === "register" ? "block" : "none";
+  document.getElementById("authSubmitBtn").innerText = mode === "register" ? "إنشاء حساب جديد" : "دخول";
+}
+
+function makeUidFromEmail(email) {
+  return email.toLowerCase().replace(/[^a-z0-9]/g, "_");
+}
+
+async function submitAuth() {
+  const email = document.getElementById("authEmail").value.trim();
+  const pass = document.getElementById("authPass").value.trim();
+  const username = document.getElementById("authUsername").value.trim();
+  if (!email || !pass) return alert("يرجى إدخال البريد الإلكتروني وكلمة المرور.");
+  if (authMode === "register" && !username) return alert("يرجى اختيار اسم معرّف (Username).");
+
+  const endpoint = authMode === "register"
+    ? `https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${FIREBASE_API_KEY}`
+    : `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${FIREBASE_API_KEY}`;
+
+  try {
+    const res = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password: pass, returnSecureToken: true })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      return alert("خطأ في الحساب: " + (data.error?.message || "تأكد من تفعيل Email/Password في Firebase"));
+    }
+    const uid = data.localId || makeUidFromEmail(email);
+    const chosenName = username || email.split("@")[0];
+    await saveAndEnterUser({ uid, email, username: chosenName, provider: "email" });
+  } catch (e) {
+    // Fallback offline/dev note
+    alert("تعذر الاتصال بـ Firebase Auth، تأكد من الاتصال بالإنترنت وتفعيل Email/Password.");
+  }
+}
+
+async function googleSignInPrompt() {
+  const email = prompt("أدخل بريدك في Google للمتابعة السريعة (لحين تفعيل OAuth SHA-1):");
+  if (!email || !email.includes("@")) return;
+  const username = prompt("اختر اسم معرّف خاص بك (@username):", email.split("@")[0]);
+  if (!username) return;
+  const uid = "g_" + makeUidFromEmail(email);
+  await saveAndEnterUser({ uid, email, username: username.replace("@",""), provider: "google" });
+}
+
+async function saveAndEnterUser(user) {
+  currentUser = user;
+  localStorage.setItem("muzaker_user", JSON.stringify(user));
+
+  // Save/merge profile in Firebase RTDB so it shows in Admin Panel
+  try {
+    const existingRes = await fetch(`${FIREBASE_DB}/users/${user.uid}.json`);
+    const existing = await existingRes.json();
+    const payload = {
+      uid: user.uid,
+      email: user.email,
+      username: user.username,
+      provider: user.provider,
+      coins: (existing && existing.coins !== undefined) ? existing.coins : 5,
+      updated_at: new Date().toISOString()
+    };
+    await fetch(`${FIREBASE_DB}/users/${user.uid}.json`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+  } catch (e) {}
+
+  enterApp();
+}
+
+function enterApp() {
+  document.getElementById("authScreen").style.display = "none";
+  document.getElementById("drawerName").innerText = "@" + currentUser.username;
+  document.getElementById("drawerEmail").innerText = currentUser.email;
+  document.getElementById("welcomeTitle").innerText = `أهلاً بك، ${currentUser.username}`;
+  loadPrices();
+  loadBalance();
+}
+
+function logout() {
+  localStorage.removeItem("muzaker_user");
+  currentUser = null;
+  toggleDrawer(false);
+  document.getElementById("authScreen").style.display = "flex";
+}
+
+function toggleDrawer(open) {
+  document.getElementById("drawer").classList.toggle("open", open);
+  document.getElementById("drawerOverlay").style.display = open ? "block" : "none";
+}
+
+function newChat() {
+  document.getElementById("chat").innerHTML = `
+    <div class="welcome" id="welcomeBox">
+      <h1 id="welcomeTitle">أهلاً بك، ${currentUser ? currentUser.username : ''}</h1>
+      <p>كيف يمكنني مساعدتك في دراستك اليوم؟</p>
+    </div>`;
+  toggleDrawer(false);
+}
+
+async function loadPrices() {
+  try {
+    const res = await fetch(`${SERVER_URL}/prices`);
+    const p = await res.json();
+    document.getElementById("cost_hw").innerText = p.homework_question ?? 1;
+    document.getElementById("cost_vc").innerText = p.voice_minute ?? 2;
+    document.getElementById("cost_bk").innerText = p.book_page ?? 3;
+  } catch (e) {}
+}
+
+async function loadBalance() {
+  if (!currentUser) return;
+  try {
+    const res = await fetch(`${FIREBASE_DB}/users/${currentUser.uid}.json`);
+    const data = await res.json();
+    const coins = (data && data.coins !== undefined) ? data.coins : 0;
+    document.getElementById("balanceChip").innerText = `الرصيد: ${coins} عملة`;
+  } catch (e) {
+    document.getElementById("balanceChip").innerText = "الرصيد: --";
+  }
+}
+
+function setMode(mode, btn) {
+  currentMode = mode;
+  document.querySelectorAll(".mode-pill").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+}
+
+function onFileSelected(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  selectedFile = file;
+  document.getElementById("attachName").innerText = `مرفق: ${file.name}`;
+  document.getElementById("attachBar").style.display = "flex";
+}
+
+function clearAttachment() {
+  selectedFile = null;
+  document.getElementById("fileInput").value = "";
+  document.getElementById("attachBar").style.display = "none";
+}
+
+function addMsg(text, type) {
+  const wb = document.getElementById("welcomeBox");
+  if (wb) wb.remove();
+  const chat = document.getElementById("chat");
+  const row = document.createElement("div");
+  row.className = "msg-row";
+  const div = document.createElement("div");
+  div.className = `msg-${type}`;
+  div.innerText = text;
+  row.appendChild(div);
+  chat.appendChild(row);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+async function sendMessage() {
+  const input = document.getElementById("questionInput");
+  const text = input.value.trim();
+  if (!text && !selectedFile) return;
+  if (!currentUser) return;
+
+  const display = selectedFile ? `${text ? text + "\n" : ""}[ملف: ${selectedFile.name}]` : text;
+  addMsg(display, "user");
+  input.value = "";
+  const fileRef = selectedFile;
+  clearAttachment();
+
+  if (fileRef) {
+    addMsg("ملاحظة: تمت إضافة زر رفع الملفات، وسنفعّل نقطة /ask-media في السيرفر كخطوة قادمة.", "sys");
+    if (!text) return;
+  }
+
+  addMsg("جاري التحليل والشرح...", "sys");
+
+  try {
+    const res = await fetch(`${SERVER_URL}/ask`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ uid: currentUser.uid, question: text, mode: currentMode })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      addMsg(`تنبيه: ${data.detail || "تعذر إكمال الطلب"}`, "sys");
+      return;
+    }
+    addMsg(data.answer, "ai");
+    document.getElementById("balanceChip").innerText = `الرصيد: ${data.new_balance} عملة`;
+  } catch (e) {
+    addMsg("تعذر الاتصال بالسيرفر، تأكد من تشغيل الإنترنت.", "sys");
+  }
+}
+
+window.onload = () => {
+  const saved = localStorage.getItem("muzaker_user");
+  if (saved) {
+    try {
+      currentUser = JSON.parse(saved);
+      enterApp();
+    } catch (e) {}
+  }
+};
+</script>
+</body>
+</html>
