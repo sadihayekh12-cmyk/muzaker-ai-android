@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>مُذاكِر AI</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --surface-light: #334155;
+    --primary: #38bdf8;
+    --primary-dark: #0284c7;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --ok: #10b981;
+    --err: #ef4444;
+  }
+  * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+  
+  /* Header */
+  header {
+    background: var(--surface);
+    padding: 12px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--surface-light);
+  }
+  .brand { font-size: 18px; font-weight: bold; color: var(--primary); }
+  .brand span { color: var(--text); font-weight: normal; font-size: 12px; display: block; }
+  .balance-pill {
+    background: rgba(56, 189, 248, 0.15);
+    border: 1px solid var(--primary);
+    color: var(--primary);
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: bold;
+  }
+
+  /* Login Overlay */
+  #loginScreen {
+    position: fixed; inset: 0; background: var(--bg); z-index: 100;
+    display: flex; flex-direction: column; justify-content: center; padding: 24px;
+  }
+  .login-card {
+    background: var(--surface); padding: 24px; border-radius: 16px; border: 1px solid var(--surface-light);
+    max-width: 400px; width: 100%; margin: auto; text-align: center;
+  }
+  .login-card h2 { margin-top: 0; color: var(--primary); }
+  .login-card input {
+    width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #475569;
+    background: var(--bg); color: var(--text); margin: 12px 0; font-size: 15px; text-align: center;
+  }
+  .btn-main {
+    width: 100%; padding: 12px; border-radius: 10px; border: none;
+    background: var(--primary); color: #0f172a; font-weight: bold; font-size: 15px; cursor: pointer;
+  }
+
+  /* Mode Selector (Moodle excluded for now) */
+  .modes {
+    display: flex; gap: 8px; padding: 10px 12px; overflow-x: auto;
+    background: var(--bg); border-bottom: 1px solid #1e293b;
+  }
+  .mode-btn {
+    white-space: nowrap; padding: 7px 14px; border-radius: 18px;
+    border: 1px solid var(--surface-light); background: var(--surface); color: var(--muted);
+    font-size: 13px; cursor: pointer;
+  }
+  .mode-btn.active { background: var(--primary); color: #0f172a; border-color: var(--primary); font-weight: bold; }
+
+  /* Chat Area */
+  #chat {
+    flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px;
+  }
+  .msg {
+    max-width: 85%; padding: 12px 14px; border-radius: 14px; line-height: 1.5; font-size: 14px;
+    white-space: pre-wrap; word-wrap: break-word;
+  }
+  .msg.user { align-self: flex-start; background: var(--primary-dark); color: #fff; border-bottom-right-radius: 4px; }
+  .msg.ai { align-self: flex-end; background: var(--surface); border: 1px solid var(--surface-light); border-bottom-left-radius: 4px; }
+  .msg.system { align-self: center; background: transparent; color: var(--muted); font-size: 12px; text-align: center; }
+
+  /* Attachment Preview */
+  #attachmentPreview {
+    display: none; padding: 6px 14px; background: var(--surface); border-top: 1px solid var(--surface-light);
+    font-size: 12px; color: var(--primary); justify-content: space-between; align-items: center;
+  }
+
+  /* Input Bar */
+  .input-bar {
+    background: var(--surface); padding: 10px 12px; display: flex; align-items: center; gap: 8px;
+    border-top: 1px solid var(--surface-light);
+  }
+  .icon-btn {
+    background: var(--surface-light); border: none; color: var(--text);
+    width: 40px; height: 40px; border-radius: 50%; font-size: 18px;
+    display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
+  }
+  #questionInput {
+    flex: 1; background: var(--bg); border: 1px solid #475569; color: var(--text);
+    padding: 10px 14px; border-radius: 22px; font-size: 14px; outline: none;
+  }
+  .send-btn { background: var(--primary); color: #0f172a; font-weight: bold; }
+</style>
+</head>
+<body>
+
+<div id="loginScreen">
+  <div class="login-card">
+    <h2>مُذاكِر AI</h2>
+    <p style="color:#94a3b8; font-size:13px;">شركة سعدي الحايك لتطوير التطبيقات</p>
+    <input type="text" id="uidInput" placeholder="أدخل معرّف الطالب (UID) مثال: student_123">
+    <button class="btn-main" onclick="login()">دخول للمساعد الأكاديمي</button>
+  </div>
+</div>
+
+<header>
+  <div class="brand">
+    مُذاكِر AI
+    <span id="userLabel">طالب</span>
+  </div>
+  <div class="balance-pill" id="balancePill">الرصيد: -- عملة</div>
+</header>
+
+<div class="modes">
+  <button class="mode-btn active" onclick="setMode('homework_question', this)">سؤال واجب (<span id="cost_hw">1</span>)</button>
+  <button class="mode-btn" onclick="setMode('voice_minute', this)">تسجيل صوتي (<span id="cost_vc">2</span>)</button>
+  <button class="mode-btn" onclick="setMode('book_page', this)">ترجمة/شرح كتاب (<span id="cost_bk">3</span>)</button>
+</div>
+
+<div id="chat">
+  <div class="msg system">أهلاً بك في مُذاكِر AI! اكتب سؤالك أو ارفع صورة/ملف وسأشرحه لك بالعربية مع المصطلحات العلمية الدقيقة.</div>
+</div>
+
+<div id="attachmentPreview">
+  <span id="attachmentName">ملف مرفق</span>
+  <button onclick="clearAttachment()" style="background:none;border:none;color:#ef4444;cursor:pointer;">إزالة ✕</button>
+</div>
+
+<div class="input-bar">
+  <input type="file" id="fileInput" accept="image/*,application/pdf,audio/*" style="display:none" onchange="onFileSelected(event)">
+  <button class="icon-btn" onclick="document.getElementById('fileInput').click()" title="رفع صورة أو ملف">📎</button>
+  <input type="text" id="questionInput" placeholder="اسأل مُذاكِر AI..." onkeydown="if(event.key==='Enter') sendMessage()">
+  <button class="icon-btn send-btn" onclick="sendMessage()" title="إرسال">➤</button>
+</div>
+
+<script>
+const SERVER_URL = "http://172.255.203.171:19323";
+const FIREBASE_DB = "https://muzaker-ai-default-rtdb.firebaseio.com";
+
+let currentUid = "";
+let currentMode = "homework_question";
+let selectedFile = null;
+
+async function login() {
+  const uid = document.getElementById("uidInput").value.trim();
+  if (!uid) return alert("يرجى إدخال معرّف الطالب (UID)");
+  currentUid = uid;
+  localStorage.setItem("muzaker_uid", uid);
+  document.getElementById("userLabel").innerText = uid;
+  document.getElementById("loginScreen").style.display = "none";
+  await loadPrices();
+  await loadBalance();
+}
+
+async function loadPrices() {
+  try {
+    const res = await fetch(`${SERVER_URL}/prices`);
+    const p = await res.json();
+    document.getElementById("cost_hw").innerText = p.homework_question ?? 1;
+    document.getElementById("cost_vc").innerText = p.voice_minute ?? 2;
+    document.getElementById("cost_bk").innerText = p.book_page ?? 3;
+  } catch (e) {}
+}
+
+async function loadBalance() {
+  try {
+    const res = await fetch(`${FIREBASE_DB}/users/${currentUid}.json`);
+    const data = await res.json();
+    const coins = (data && data.coins !== undefined) ? data.coins : 0;
+    document.getElementById("balancePill").innerText = `الرصيد: ${coins} عملة`;
+  } catch (e) {
+    document.getElementById("balancePill").innerText = "الرصيد: غير متصل";
+  }
+}
+
+function setMode(mode, btn) {
+  currentMode = mode;
+  document.querySelectorAll(".mode-btn").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+}
+
+function onFileSelected(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  selectedFile = file;
+  document.getElementById("attachmentName").innerText = `مرفق: ${file.name}`;
+  document.getElementById("attachmentPreview").style.display = "flex";
+}
+
+function clearAttachment() {
+  selectedFile = null;
+  document.getElementById("fileInput").value = "";
+  document.getElementById("attachmentPreview").style.display = "none";
+}
+
+function addMsg(text, type) {
+  const chat = document.getElementById("chat");
+  const div = document.createElement("div");
+  div.className = `msg ${type}`;
+  div.innerText = text;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+async function sendMessage() {
+  const input = document.getElementById("questionInput");
+  const text = input.value.trim();
+  if (!text && !selectedFile) return;
+
+  const userDisplay = selectedFile ? `${text ? text + "
+" : ""}[ملف مرفق: ${selectedFile.name}]` : text;
+  addMsg(userDisplay, "user");
+  input.value = "";
+  const fileRef = selectedFile;
+  clearAttachment();
+
+  if (fileRef) {
+    addMsg("ملاحظة: رفع الملفات والصور جاهز في التطبيق، وسنفعّل نقطة الاستقبال /ask-media في السيرفر كخطوة قادمة.", "system");
+    if (!text) return;
+  }
+
+  addMsg("جاري التفكير والشرح...", "system");
+
+  try {
+    const res = await fetch(`${SERVER_URL}/ask`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ uid: currentUid, question: text, mode: currentMode })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      addMsg(`خطأ: ${data.detail || "تعذر إكمال الطلب"}`, "system");
+      return;
+    }
+    addMsg(data.answer, "ai");
+    document.getElementById("balancePill").innerText = `الرصيد: ${data.new_balance} عملة`;
+  } catch (e) {
+    addMsg("تعذر الاتصال بالسيرفر، تأكد من تشغيل الإنترنت.", "system");
+  }
+}
+
+window.onload = () => {
+  const saved = localStorage.getItem("muzaker_uid");
+  if (saved) {
+    document.getElementById("uidInput").value = saved;
+  }
+};
+</script>
+</body>
+</html>
