@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "699062328725",
+    "firebase_url": "https://muzaker-ai-default-rtdb.firebaseio.com",
+    "project_id": "muzaker-ai",
+    "storage_bucket": "muzaker-ai.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:699062328725:android:2c904bb9a6bf7b3fc02a9c",
+        "android_client_info": {
+          "package_name": "com.alhayek.muzakerai"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCSkONkoBGFspoEMoqdV6-0g7rt87OCOOE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
